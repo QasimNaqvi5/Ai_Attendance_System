@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Smart Attendance System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a18;
+    --surface: #0d1628;
+    --card: #111827;
+    --border: rgba(79,142,247,0.15);
+    --accent: #4f8ef7;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --glow: rgba(79,142,247,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Space Grotesk',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* Animated background */
+  .bg-mesh {
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(79,142,247,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(124,58,237,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 50% 50%, rgba(34,197,94,0.04) 0%, transparent 70%);
+  }
+  .grid-lines {
+    position:fixed; inset:0; z-index:0;
+    background-image: linear-gradient(rgba(79,142,247,0.05) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(79,142,247,0.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  nav {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    padding:1rem 2rem;
+    display:flex; align-items:center; justify-content:space-between;
+    background:rgba(5,10,24,0.8);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:800; color:var(--text);
+    display:flex; align-items:center; gap:0.5rem; }
+  .logo span { color:var(--accent); }
+  .nav-btns { display:flex; gap:0.75rem; }
+  .btn { padding:0.5rem 1.2rem; border-radius:8px; border:none; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif; font-size:0.875rem; font-weight:600;
+    transition:all 0.2s; text-decoration:none; display:inline-flex; align-items:center; gap:0.4rem; }
+  .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#3a78e8; transform:translateY(-1px); box-shadow:0 4px 20px var(--glow); }
+  .btn-admin { background:rgba(124,58,237,0.15); color:#a78bfa; border:1px solid rgba(124,58,237,0.3); }
+  .btn-admin:hover { background:rgba(124,58,237,0.25); border-color:#7c3aed; }
+
+  /* Hero */
+  .hero {
+    position:relative; z-index:1;
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    padding:8rem 2rem 4rem;
+  }
+  .badge { display:inline-flex; align-items:center; gap:0.5rem;
+    background:rgba(79,142,247,0.1); border:1px solid rgba(79,142,247,0.3);
+    color:var(--accent); padding:0.35rem 1rem; border-radius:99px;
+    font-size:0.8rem; font-weight:600; margin-bottom:2rem;
+    animation:fadeUp 0.6s ease both; }
+  .pulse-dot { width:8px; height:8px; border-radius:50%; background:var(--green);
+    animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  .hero h1 { font-family:'Syne',sans-serif; font-size:clamp(2.5rem,6vw,4.5rem); font-weight:800;
+    line-height:1.1; margin-bottom:1.5rem;
+    animation:fadeUp 0.6s 0.1s ease both; }
+  .hero h1 .gradient { background:linear-gradient(135deg,var(--accent),#a78bfa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero p { font-size:1.1rem; color:var(--muted); max-width:600px; line-height:1.7;
+    margin-bottom:3rem; animation:fadeUp 0.6s 0.2s ease both; }
+
+  .hero-btns { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;
+    animation:fadeUp 0.6s 0.3s ease both; }
+  .btn-lg { padding:0.85rem 2rem; font-size:1rem; border-radius:12px; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Face scanner animation */
+  .scanner-wrap {
+    position:relative; margin-top:4rem; animation:fadeUp 0.6s 0.4s ease both;
+    width:280px; height:280px; margin-left:auto; margin-right:auto;
+  }
+  .scanner-ring {
+    position:absolute; inset:0; border-radius:50%;
+    border:2px solid rgba(79,142,247,0.3);
+  }
+  .scanner-ring::before {
+    content:''; position:absolute; inset:-4px; border-radius:50%;
+    border:2px solid transparent;
+    border-top-color:var(--accent);
+    animation:spin 3s linear infinite;
+  }
+  .scanner-ring::after {
+    content:''; position:absolute; inset:-12px; border-radius:50%;
+    border:1px solid rgba(79,142,247,0.15);
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .scanner-face {
+    position:absolute; inset:20px; background:var(--surface);
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:5rem; border:1px solid var(--border);
+    overflow:hidden;
+  }
+  .scan-line {
+    position:absolute; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent);
+    animation:scanLine 2s ease-in-out infinite;
+    box-shadow:0 0 8px var(--glow);
+  }
+  @keyframes scanLine {
+    0%{top:0;opacity:0} 10%{opacity:1} 90%{opacity:1} 100%{top:100%;opacity:0}
+  }
+  .corner { position:absolute; width:20px; height:20px; border-color:var(--accent); border-style:solid; }
+  .corner-tl { top:16px; left:16px; border-width:2px 0 0 2px; border-radius:4px 0 0 0; }
+  .corner-tr { top:16px; right:16px; border-width:2px 2px 0 0; border-radius:0 4px 0 0; }
+  .corner-bl { bottom:16px; left:16px; border-width:0 0 2px 2px; border-radius:0 0 0 4px; }
+  .corner-br { bottom:16px; right:16px; border-width:0 2px 2px 0; border-radius:0 0 4px 0; }
+
+  /* Features */
+  .features { position:relative; z-index:1; padding:5rem 2rem; max-width:1200px; margin:0 auto; }
+  .section-tag { text-align:center; font-size:0.8rem; font-weight:700;
+    color:var(--accent); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:1rem; }
+  .section-title { text-align:center; font-family:'Syne',sans-serif; font-size:2.2rem;
+    font-weight:800; margin-bottom:3.5rem; }
+  .features-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; }
+  .feature-card {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:1.8rem; transition:all 0.3s;
+    position:relative; overflow:hidden;
+  }
+  .feature-card::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,rgba(79,142,247,0.05),transparent);
+    opacity:0; transition:opacity 0.3s;
+  }
+  .feature-card:hover { border-color:var(--accent); transform:translateY(-4px);
+    box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+  .feature-card:hover::before { opacity:1; }
+  .feature-icon { font-size:2rem; margin-bottom:1rem;
+    width:52px; height:52px; background:rgba(79,142,247,0.1);
+    border-radius:12px; display:flex; align-items:center; justify-content:center; }
+  .feature-card h3 { font-size:1.05rem; font-weight:700; margin-bottom:0.5rem; }
+  .feature-card p { font-size:0.875rem; color:var(--muted); line-height:1.6; }
+
+  /* Stats */
+  .stats { position:relative; z-index:1;
+    display:flex; justify-content:center; gap:4rem; flex-wrap:wrap;
+    padding:3rem 2rem; border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+    background:rgba(13,22,40,0.5); }
+  .stat { text-align:center; }
+  .stat-num { font-family:'Syne',sans-serif; font-size:2.5rem; font-weight:800;
+    color:var(--accent); }
+  .stat-label { font-size:0.875rem; color:var(--muted); margin-top:0.25rem; }
+
+  /* Portal cards */
+  .portals { position:relative; z-index:1; padding:5rem 2rem; max-width:900px; margin:0 auto; }
+  .portals-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+  @media(max-width:600px) { .portals-grid { grid-template-columns:1fr; } }
+  .portal-card {
+    border-radius:20px; padding:2.5rem; text-align:center;
+    transition:all 0.3s; text-decoration:none; display:block;
+    position:relative; overflow:hidden;
+  }
+  .portal-card.student {
+    background:linear-gradient(135deg,rgba(79,142,247,0.15),rgba(79,142,247,0.05));
+    border:1px solid rgba(79,142,247,0.3);
+  }
+  .portal-card.admin {
+    background:linear-gradient(135deg,rgba(124,58,237,0.15),rgba(124,58,237,0.05));
+    border:1px solid rgba(124,58,237,0.3);
+  }
+  .portal-card:hover { transform:translateY(-6px); box-shadow:0 24px 48px rgba(0,0,0,0.3); }
+  .portal-icon { font-size:3.5rem; margin-bottom:1.2rem; display:block; }
+  .portal-card h2 { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; margin-bottom:0.75rem; }
+  .portal-card p { font-size:0.9rem; color:var(--muted); line-height:1.6; margin-bottom:1.5rem; }
+  .portal-arrow { font-size:1.5rem; }
+
+  footer { position:relative; z-index:1; text-align:center; padding:2rem;
+    border-top:1px solid var(--border); color:var(--muted); font-size:0.85rem; }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid-lines"></div>
+
+<nav>
+  <div class="logo">🎓 <span>AI</span>ttendance</div>
+  <div class="nav-btns">
+    <a href="/student/login" class="btn btn-ghost">Student Login</a>
+    <a href="/admin/login" class="btn btn-admin">Admin Portal</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge"><span class="pulse-dot"></span> Live Face Recognition Active</div>
+  <h1>Smart Attendance<br>with <span class="gradient">AI Face Recognition</span></h1>
+  <p>Automate attendance tracking using advanced facial recognition, anti-spoofing detection, and real-time analytics — built for modern educational institutions.</p>
+  <div class="hero-btns">
+    <a href="/student/login" class="btn btn-primary btn-lg">Student Login →</a>
+    <a href="/admin/login" class="btn btn-ghost btn-lg">Admin Dashboard</a>
+  </div>
+
+  <div class="scanner-wrap">
+    <div class="scanner-ring">
+      <div class="scanner-face">
+        👤
+        <div class="scan-line"></div>
+      </div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="corner corner-br"></div>
+    </div>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">99%</div><div class="stat-label">Recognition Accuracy</div></div>
+  <div class="stat"><div class="stat-num">&lt;2s</div><div class="stat-label">Detection Speed</div></div>
+  <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Students Supported</div></div>
+  <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">System Uptime</div></div>
+</div>
+
+<section class="features">
+  <p class="section-tag">Core Features</p>
+  <h2 class="section-title">Everything You Need</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>AI Face Recognition</h3>
+      <p>FaceNet/LBPH powered recognition with 90%+ accuracy. Identifies students in under 2 seconds from live camera feed.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <h3>Anti-Spoofing Detection</h3>
+      <p>Prevents proxy attendance using liveness detection. Detects printed photos, screens, and video playback attempts.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Real-Time Analytics</h3>
+      <p>Live dashboard with attendance trends, weekly reports, and student performance metrics at a glance.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📨</div>
+      <h3>Smart Alerts</h3>
+      <p>Automatic warnings sent to students with low attendance. Admin can message individual or all students.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📄</div>
+      <h3>PDF Reports</h3>
+      <p>Students can download their full attendance report as a styled PDF with detailed records and statistics.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <h3>Secure Portals</h3>
+      <p>Separate admin and student login systems with session-based authentication and secure data storage.</p>
+    </div>
+  </div>
+</section>
+
+<section class="portals">
+  <p class="section-tag">Access Portals</p>
+  <h2 class="section-title">Choose Your Portal</h2>
+  <div class="portals-grid">
+    <a href="/student/login" class="portal-card student">
+      <span class="portal-icon">🎓</span>
+      <h2>Student Portal</h2>
+      <p>View your personal attendance, download PDF reports, and read messages from your administrator.</p>
+      <div class="portal-arrow">→</div>
+    </a>
+    <a href="/admin/login" class="portal-card admin">
+      <span class="portal-icon">⚙️</span>
+      <h2>Admin Portal</h2>
+      <p>Register students, manage face data, view all attendance records, and send alerts to students.</p>
+      <div class="portal-arrow">→</div>
+    </a>
+  </div>
+</section>
+
+<footer>
+  <p>AI Smart Attendance System &copy; 2024 • Built with OpenCV, Flask & Face Recognition</p>
+</footer>
+</body>
+</html>

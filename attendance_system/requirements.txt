@@ -1,0 +1,29 @@
+# ─── Core web framework ───────────────────────────────────────
+flask>=3.0.0
+flask-sqlalchemy>=3.1.0
+werkzeug>=3.0.0
+
+# ─── Computer Vision ─────────────────────────────────────────
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# ─── ArcFace (HuggingFace) — PRIMARY backend ─────────────────
+# ONNX Runtime runs the ArcFace R50 model from HuggingFace.
+# Weights (~100 MB) are downloaded from:
+#   https://huggingface.co/deepinsight/insightface
+# on first run. No GPU required.
+onnxruntime>=1.16.0         # CPU inference for ArcFace ONNX + MiniFASNetV2 anti-spoofing
+
+# ─── DeepFace — FALLBACK backend ─────────────────────────────
+# Used if the HuggingFace ONNX download fails.
+# Downloads ArcFace Keras weights (~250 MB) from GitHub CDN.
+# deepface>=0.0.90
+# tf-keras>=2.15.0            # required by deepface for Keras 3 compat
+
+# ─── PDF generation ──────────────────────────────────────────
+reportlab>=4.0.0
+
+# ─── Optional: better face detector (higher accuracy) ────────
+# Uncomment for RetinaFace instead of Haar Cascade:
+# retina-face>=0.0.13

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login — AI Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#050a18; --surface:#0d1628; --card:#111827;
+    --border:rgba(124,58,237,0.2); --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#f1f5f9; --muted:#64748b; --error:#ef4444; --glow:rgba(124,58,237,0.3);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;
+    min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .bg-mesh{position:fixed;inset:0;z-index:0;
+    background:radial-gradient(ellipse at 30% 40%,rgba(124,58,237,0.12) 0%,transparent 60%),
+               radial-gradient(ellipse at 70% 60%,rgba(79,142,247,0.08) 0%,transparent 60%);}
+  .grid{position:fixed;inset:0;z-index:0;
+    background-image:linear-gradient(rgba(124,58,237,0.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(124,58,237,0.05) 1px,transparent 1px);
+    background-size:60px 60px;}
+
+  .container{position:relative;z-index:1;width:100%;max-width:440px;padding:2rem;}
+
+  .back-link{display:inline-flex;align-items:center;gap:0.4rem;color:var(--muted);
+    text-decoration:none;font-size:0.875rem;margin-bottom:2rem;transition:color 0.2s;}
+  .back-link:hover{color:var(--text);}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;
+    padding:2.5rem;box-shadow:0 0 60px rgba(124,58,237,0.08);}
+
+  .logo{display:flex;align-items:center;gap:0.75rem;margin-bottom:2rem;}
+  .logo-icon{width:48px;height:48px;background:rgba(124,58,237,0.15);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+    border:1px solid rgba(124,58,237,0.3);}
+  .logo-text{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;}
+  .logo-sub{font-size:0.75rem;color:var(--muted);}
+
+  h1{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;margin-bottom:0.5rem;}
+  .subtitle{color:var(--muted);font-size:0.9rem;margin-bottom:2rem;}
+
+  .form-group{margin-bottom:1.2rem;}
+  label{display:block;font-size:0.8rem;font-weight:600;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem;}
+  .input-wrap{position:relative;}
+  .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+    font-size:1rem;color:var(--muted);}
+  input{width:100%;padding:0.8rem 1rem 0.8rem 2.8rem;
+    background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px;color:var(--text);font-family:'Space Grotesk',sans-serif;
+    font-size:0.95rem;outline:none;transition:all 0.2s;}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,58,237,0.15);}
+  input::placeholder{color:var(--muted);}
+
+  .btn{width:100%;padding:0.9rem;background:var(--accent);color:#fff;
+    border:none;border-radius:10px;font-family:'Space Grotesk',sans-serif;
+    font-size:1rem;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:0.5rem;}
+  .btn:hover{background:#6d28d9;transform:translateY(-1px);box-shadow:0 8px 24px var(--glow);}
+  .btn:active{transform:translateY(0);}
+  .btn.loading{opacity:0.7;pointer-events:none;}
+
+  .error-msg{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);
+    color:var(--error);border-radius:8px;padding:0.75rem 1rem;font-size:0.875rem;
+    margin-bottom:1rem;display:none;align-items:center;gap:0.5rem;}
+  .error-msg.show{display:flex;}
+
+  .demo-hint{margin-top:1.5rem;padding:1rem;background:rgba(124,58,237,0.06);
+    border:1px solid rgba(124,58,237,0.15);border-radius:10px;font-size:0.8rem;color:var(--muted);}
+  .demo-hint strong{color:var(--accent2);}
+  .demo-vals{display:flex;gap:1rem;margin-top:0.4rem;flex-wrap:wrap;}
+  .demo-val{background:rgba(124,58,237,0.1);padding:0.2rem 0.6rem;border-radius:4px;
+    font-family:monospace;font-size:0.8rem;color:var(--accent2);cursor:pointer;
+    border:1px solid rgba(124,58,237,0.2);transition:all 0.2s;}
+  .demo-val:hover{background:rgba(124,58,237,0.2);}
+
+  .divider{height:1px;background:var(--border);margin:1.5rem 0;}
+  .student-link{text-align:center;font-size:0.875rem;color:var(--muted);}
+  .student-link a{color:var(--accent2);text-decoration:none;font-weight:600;}
+  .student-link a:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="grid"></div>
+<div class="container">
+  <a href="/" class="back-link">← Back to Home</a>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">⚙️</div>
+      <div>
+        <div class="logo-text">Admin Portal</div>
+        <div class="logo-sub">AI Attendance System</div>
+      </div>
+    </div>
+    <h1>Welcome Back</h1>
+    <p class="subtitle">Sign in to manage students and attendance</p>
+
+    <div class="error-msg" id="errorMsg">⚠️ <span id="errorText">Invalid credentials</span></div>
+
+    <div class="form-group">
+      <label>Username</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" id="username" placeholder="Enter admin username" autocomplete="username">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="password" placeholder="Enter password" autocomplete="current-password">
+      </div>
+    </div>
+    <button class="btn" onclick="login()" id="loginBtn">Sign In to Admin Portal</button>
+
+    <div class="demo-hint">
+      <strong>Demo Credentials</strong>
+      <div class="demo-vals">
+        <span class="demo-val" onclick="fillDemo('username','admin')">admin</span>
+        <span class="demo-val" onclick="fillDemo('password','admin123')">admin123</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="student-link">Student? <a href="/student/login">Login to Student Portal →</a></div>
+  </div>
+</div>
+<script>
+function fillDemo(field, val) {
+  document.getElementById(field).value = val;
+}
+document.addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+async function login() {
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('errorMsg');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if(!username||!password){showError('Please fill in all fields.');return;}
+  btn.classList.add('loading'); btn.textContent = 'Signing in...';
+  err.classList.remove('show');
+  try {
+    const res = await fetch('/admin/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const data = await res.json();
+    if(data.success){ window.location.href='/admin/dashboard'; }
+    else { showError(data.message||'Invalid credentials'); }
+  } catch(e){ showError('Connection error. Please try again.'); }
+  finally{ btn.classList.remove('loading'); btn.textContent='Sign In to Admin Portal'; }
+}
+function showError(msg){ document.getElementById('errorText').textContent=msg; document.getElementById('errorMsg').classList.add('show'); }
+</script>
+</body>
+</html>

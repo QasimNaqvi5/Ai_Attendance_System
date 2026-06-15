@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard — AI Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#050a18;--surface:#0d1628;--card:#0f1b2d;--card2:#111827;
+  --border:rgba(255,255,255,0.07);--accent:#4f8ef7;--accent2:#60a5fa;
+  --green:#22c55e;--red:#ef4444;--orange:#f59e0b;--purple:#7c3aed;
+  --text:#f1f5f9;--muted:#64748b;--sidebar:180px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;
+  display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;padding:1.5rem 0;}
+.sidebar-logo{padding:0 1.25rem 1.5rem;border-bottom:1px solid var(--border);}
+.sidebar-logo .name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;}
+.sidebar-logo .roll{font-size:0.7rem;color:var(--accent2);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.1rem;}
+.sidebar-nav{flex:1;padding:1rem 0;}
+.nav-item{display:flex;align-items:center;gap:0.75rem;padding:0.65rem 1.25rem;
+  cursor:pointer;transition:all 0.2s;font-size:0.875rem;font-weight:500;color:var(--muted);
+  border-left:2px solid transparent;}
+.nav-item:hover,.nav-item.active{color:var(--text);background:rgba(79,142,247,0.08);border-left-color:var(--accent2);}
+.nav-item.active{color:var(--accent2);}
+.nav-icon{font-size:1.05rem;width:20px;text-align:center;}
+.badge-count{background:var(--red);color:#fff;border-radius:99px;font-size:0.65rem;
+  padding:0.1rem 0.4rem;font-weight:700;margin-left:auto;}
+.sidebar-footer{padding:1rem 1.25rem;border-top:1px solid var(--border);}
+.logout-btn{display:flex;align-items:center;gap:0.6rem;color:var(--muted);
+  text-decoration:none;font-size:0.85rem;transition:color 0.2s;}
+.logout-btn:hover{color:var(--red);}
+
+/* MAIN */
+.main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;}
+.topbar{padding:1rem 2rem;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;}
+.topbar-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;}
+.topbar-right{display:flex;align-items:center;gap:0.75rem;}
+.btn{padding:0.5rem 1rem;border:none;border-radius:8px;cursor:pointer;font-family:'Space Grotesk',sans-serif;
+  font-size:0.85rem;font-weight:700;transition:all 0.2s;display:inline-flex;align-items:center;gap:0.4rem;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:#3a78e8;transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent2);}
+.btn-pdf{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.2);}
+.btn-pdf:hover{background:rgba(239,68,68,0.22);}
+
+.content{padding:2rem;flex:1;}
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* HERO CARD */
+.hero-card{background:linear-gradient(135deg,var(--card),var(--surface));border:1px solid var(--border);
+  border-radius:20px;padding:2rem;margin-bottom:1.5rem;position:relative;overflow:hidden;}
+.hero-card::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;
+  border-radius:50%;background:radial-gradient(circle,rgba(79,142,247,0.12),transparent);}
+.hero-name{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;margin-bottom:0.25rem;}
+.hero-sub{color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem;}
+.hero-stats{display:flex;gap:2rem;flex-wrap:wrap;}
+.hero-stat{text-align:center;}
+.hero-stat-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;}
+.hero-stat-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;}
+@media(max-width:800px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;}
+.stat-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.4rem;}
+.stat-val{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;}
+.stat-val.green{color:var(--green);}
+.stat-val.red{color:var(--red);}
+.stat-val.blue{color:var(--accent);}
+.stat-val.orange{color:var(--orange);}
+
+/* CHART CARD */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;}
+.chart-title{font-weight:700;font-size:0.95rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:0.4rem;}
+.charts-row{display:grid;grid-template-columns:1.5fr 1fr;gap:1.2rem;margin-bottom:1.5rem;}
+@media(max-width:800px){.charts-row{grid-template-columns:1fr;}}
+
+/* ATTENDANCE TABLE */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;margin-bottom:1.5rem;}
+.table-header{padding:1.1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);}
+.table-title{font-weight:700;font-size:0.95rem;display:flex;align-items:center;gap:0.4rem;}
+table{width:100%;border-collapse:collapse;}
+th{padding:0.7rem 1.2rem;text-align:left;font-size:0.7rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.08em;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);}
+td{padding:0.8rem 1.2rem;font-size:0.85rem;border-bottom:1px solid rgba(255,255,255,0.03);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,0.015);}
+.status-badge{display:inline-flex;align-items:center;padding:0.2rem 0.65rem;border-radius:99px;font-size:0.72rem;font-weight:700;}
+.status-present{background:rgba(34,197,94,0.12);color:var(--green);}
+.status-absent{background:rgba(239,68,68,0.12);color:var(--red);}
+.status-late{background:rgba(245,158,11,0.12);color:var(--orange);}
+
+/* CALENDAR */
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:0.75rem;}
+.cal-header{font-size:0.7rem;text-align:center;color:var(--muted);font-weight:700;padding:0.3rem 0;}
+.cal-day{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:0.72rem;font-weight:600;cursor:default;transition:transform 0.1s;}
+.cal-day:hover{transform:scale(1.1);}
+.cal-empty{background:transparent;}
+.cal-present{background:rgba(34,197,94,0.2);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
+.cal-absent{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.25);}
+.cal-none{background:rgba(255,255,255,0.03);color:var(--muted);}
+.cal-legend{display:flex;gap:1rem;margin-top:0.75rem;font-size:0.75rem;color:var(--muted);}
+.cal-leg-item{display:flex;align-items:center;gap:0.3rem;}
+.cal-leg-dot{width:10px;height:10px;border-radius:3px;}
+
+/* MESSAGES */
+.msg-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:1.2rem;margin-bottom:0.75rem;cursor:pointer;transition:all 0.2s;position:relative;}
+.msg-card:hover{border-color:var(--accent);transform:translateX(4px);}
+.msg-card.unread{border-left:3px solid var(--accent);}
+.msg-card.warning{border-left-color:var(--orange);}
+.msg-card.absence{border-left-color:var(--red);}
+.msg-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.4rem;}
+.msg-subject{font-weight:700;font-size:0.9rem;}
+.msg-time{font-size:0.72rem;color:var(--muted);}
+.msg-preview{font-size:0.8rem;color:var(--muted);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.msg-unread-dot{position:absolute;top:1rem;right:1rem;width:8px;height:8px;
+  border-radius:50%;background:var(--accent);}
+
+/* MESSAGE MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);
+  z-index:200;display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--card2);border:1px solid var(--border);border-radius:20px;
+  width:100%;max-width:560px;max-height:85vh;overflow-y:auto;}
+.modal-head{padding:1.5rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;}
+.modal-subject{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;flex:1;}
+.modal-close{background:rgba(255,255,255,0.05);border:none;color:var(--muted);
+  width:32px;height:32px;border-radius:8px;cursor:pointer;flex-shrink:0;}
+.modal-close:hover{background:rgba(239,68,68,0.15);color:var(--red);}
+.modal-meta{padding:0.75rem 1.5rem;background:rgba(255,255,255,0.02);font-size:0.8rem;color:var(--muted);border-bottom:1px solid var(--border);}
+.modal-body{padding:1.5rem;white-space:pre-wrap;font-size:0.9rem;line-height:1.7;}
+
+/* EMPTY / LOADING */
+.empty{text-align:center;padding:2.5rem;color:var(--muted);}
+.empty-icon{font-size:2.5rem;margin-bottom:0.75rem;}
+.loading-text{color:var(--muted);font-size:0.85rem;}
+
+/* STATUS INDICATOR */
+.att-status-bar{height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,0.06);margin:0.75rem 0;}
+.att-status-fill{height:100%;border-radius:4px;transition:width 1s ease;}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:0.8rem 1.2rem;border-radius:10px;
+  font-size:0.875rem;font-weight:600;z-index:999;display:none;animation:toastIn 0.3s ease;}
+.toast.show{display:flex;align-items:center;gap:0.5rem;}
+.toast.success{background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.4);color:var(--green);}
+.toast.error{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:var(--red);}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+
+/* ATTENDANCE NOTIFICATION POPUP */
+.att-notification{
+  position:fixed;top:1.2rem;right:1.5rem;z-index:1000;
+  background:linear-gradient(135deg,rgba(34,197,94,0.18),rgba(79,142,247,0.12));
+  border:1.5px solid rgba(34,197,94,0.5);border-radius:16px;
+  padding:1.1rem 1.4rem 1rem;max-width:340px;width:calc(100% - 3rem);
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);backdrop-filter:blur(12px);
+  display:none;animation:slideInRight 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.att-notification.show{display:block;}
+@keyframes slideInRight{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.att-notif-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--green);margin-bottom:0.25rem;display:flex;align-items:center;gap:0.4rem;}
+.att-notif-body{font-size:0.82rem;color:var(--text);line-height:1.5;}
+.att-notif-close{position:absolute;top:0.6rem;right:0.8rem;background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:0.1rem 0.3rem;border-radius:4px;}
+.att-notif-close:hover{color:var(--red);}
+.att-notif-time{font-size:0.72rem;color:var(--muted);margin-top:0.3rem;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="name">🎓 AIttendance</div>
+    <div class="roll" id="sidebarRoll">Loading...</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div style="padding:0.5rem 1.25rem;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;">My Portal</div>
+    <a class="nav-item active" onclick="showPanel('overview')"><span class="nav-icon">📊</span>Overview</a>
+    <a class="nav-item" onclick="showPanel('attendance')"><span class="nav-icon">📋</span>Attendance</a>
+    <a class="nav-item" onclick="showPanel('calendar')"><span class="nav-icon">📅</span>Calendar</a>
+    <div style="padding:0.5rem 1.25rem;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;margin-top:0.5rem;">Account</div>
+    <a class="nav-item" onclick="showPanel('messages')">
+      <span class="nav-icon">📨</span>Messages
+      <span class="badge-count" id="unreadCount" style="display:none">0</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="/student/logout" class="logout-btn">🚪 Logout</a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="panelTitle">My Overview</div>
+    <div class="topbar-right">
+      <a href="/api/student/attendance/pdf" class="btn btn-pdf" id="pdfBtn">📄 Download PDF</a>
+      <div style="font-size:0.8rem;color:var(--muted)" id="todayDate"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════════════════════════ -->
+    <!-- OVERVIEW PANEL -->
+    <!-- ══════════════════════════════ -->
+    <div class="panel active" id="panel-overview">
+      <div class="hero-card">
+        <div class="hero-name" id="heroName">Welcome back!</div>
+        <div class="hero-sub" id="heroSub">Loading your details...</div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="heroPct" style="color:var(--green)">—%</div>
+            <div class="hero-stat-label">Attendance Rate</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="heroPresent" style="color:var(--green)">—</div>
+            <div class="hero-stat-label">Classes Present</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="heroAbsent" style="color:var(--red)">—</div>
+            <div class="hero-stat-label">Classes Absent</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="heroTotal" style="color:var(--accent)">—</div>
+            <div class="hero-stat-label">Total Classes</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="chart-card" style="margin-bottom:1.5rem;">
+        <div class="chart-title">📈 Attendance Health</div>
+        <div id="attHealthMsg" style="font-size:0.85rem;color:var(--muted);margin-bottom:0.5rem;"></div>
+        <div class="att-status-bar">
+          <div class="att-status-fill" id="attHealthBar" style="width:0%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);">
+          <span>0%</span><span style="color:var(--orange)">75% (Required)</span><span>100%</span>
+        </div>
+        <div style="margin-top:1rem;padding:0.75rem;border-radius:8px;" id="attWarning"></div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">📆 Monthly Attendance</div>
+          <canvas id="monthlyChart" height="110"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🥧 Overall Summary</div>
+          <canvas id="summaryDonut" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════ -->
+    <!-- ATTENDANCE RECORDS PANEL -->
+    <!-- ══════════════════════════════ -->
+    <div class="panel" id="panel-attendance">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">📋 My Attendance Records</div>
+          <a href="/api/student/attendance/pdf" class="btn btn-pdf">📄 Download PDF</a>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>#</th><th>Date</th><th>Day</th><th>Time In</th><th>Subject</th><th>Status</th></tr></thead>
+            <tbody id="attendanceBody"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted);">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════ -->
+    <!-- CALENDAR PANEL -->
+    <!-- ══════════════════════════════ -->
+    <div class="panel" id="panel-calendar">
+      <div class="chart-card">
+        <div class="chart-title" style="justify-content:space-between;">
+          <span>📅 Attendance Calendar</span>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn btn-outline" onclick="prevMonth()" style="padding:0.3rem 0.6rem;">◀</button>
+            <span id="calMonthLabel" style="font-size:0.9rem;font-weight:600;min-width:120px;text-align:center;line-height:2;"></span>
+            <button class="btn btn-outline" onclick="nextMonth()" style="padding:0.3rem 0.6rem;">▶</button>
+          </div>
+        </div>
+        <div class="calendar-grid" id="calendarDays">
+          <div class="cal-header">Sun</div><div class="cal-header">Mon</div><div class="cal-header">Tue</div>
+          <div class="cal-header">Wed</div><div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header">Sat</div>
+        </div>
+        <div id="calendarGrid"></div>
+        <div class="cal-legend">
+          <div class="cal-leg-item"><div class="cal-leg-dot" style="background:rgba(34,197,94,0.4)"></div>Present</div>
+          <div class="cal-leg-item"><div class="cal-leg-dot" style="background:rgba(239,68,68,0.3)"></div>Absent</div>
+          <div class="cal-leg-item"><div class="cal-leg-dot" style="background:rgba(255,255,255,0.06)"></div>No Class</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════ -->
+    <!-- MESSAGES PANEL -->
+    <!-- ══════════════════════════════ -->
+    <div class="panel" id="panel-messages">
+      <div class="chart-card" style="margin-bottom:1rem;">
+        <div class="chart-title">📨 Messages from Admin</div>
+        <div id="messagesContainer">
+          <div class="empty"><div class="empty-icon">📭</div><div>No messages yet</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MESSAGE DETAIL MODAL -->
+<div class="modal-overlay" id="msgModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-subject" id="msgModalSubject"></div>
+      <button class="modal-close" onclick="closeMsgModal()">✕</button>
+    </div>
+    <div class="modal-meta" id="msgModalMeta"></div>
+    <div class="modal-body" id="msgModalBody"></div>
+  </div>
+</div>
+
+<!-- ATTENDANCE NOTIFICATION POPUP -->
+<div class="att-notification" id="attNotification" style="position:fixed;">
+  <button class="att-notif-close" onclick="closeAttNotif()">✕</button>
+  <div class="att-notif-title">✅ Attendance Marked!</div>
+  <div class="att-notif-body" id="attNotifBody">Your attendance has been recorded.</div>
+  <div class="att-notif-time" id="attNotifTime"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────
+let profile = null;
+let attendanceData = null;
+let calendarData = {};
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let monthlyChart = null, summaryDonut = null;
+
+// ─── POLLING STATE ──────────────────────────────────────────
+let lastUnreadCount = 0;
+let pollInterval = null;
+
+// ─── INIT ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  await loadProfile();
+  await loadAttendance();
+  // Start polling for new messages / attendance updates every 8 seconds
+  startPolling();
+});
+
+// ─── NAVIGATION ─────────────────────────────────────────────
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  event?.target?.closest('.nav-item')?.classList.add('active');
+  const titles={overview:'My Overview',attendance:'Attendance Records',calendar:'Attendance Calendar',messages:'My Messages'};
+  document.getElementById('panelTitle').textContent=titles[name]||name;
+  if(name==='messages') loadMessages();
+  if(name==='calendar') renderCalendar();
+  // Always reload fresh data when opening attendance panel
+  if(name==='attendance') loadAttendance();
+}
+
+// ─── LOAD PROFILE ───────────────────────────────────────────
+async function loadProfile() {
+  try {
+    const res = await fetch('/api/student/profile');
+    profile = await res.json();
+    document.getElementById('sidebarRoll').textContent = profile.roll_number;
+    document.getElementById('heroName').textContent = 'Hello, '+profile.name.split(' ')[0]+'! 👋';
+    document.getElementById('heroSub').textContent = profile.roll_number+' • '+profile.department+' — Section '+profile.section;
+    document.getElementById('heroPct').textContent = profile.percentage+'%';
+    document.getElementById('heroPct').style.color = pctColor(profile.percentage);
+    document.getElementById('heroPresent').textContent = profile.attended;
+    document.getElementById('heroAbsent').textContent = profile.total_classes - profile.attended;
+    document.getElementById('heroTotal').textContent = profile.total_classes;
+
+    // Health bar
+    const pct = profile.percentage;
+    const bar = document.getElementById('attHealthBar');
+    bar.style.width = pct+'%';
+    bar.style.background = pctColor(pct);
+    document.getElementById('attHealthMsg').textContent = `Your attendance is ${pct}%`;
+    const warning = document.getElementById('attWarning');
+    if(pct >= 75) {
+      warning.style.background='rgba(34,197,94,0.08)';warning.style.border='1px solid rgba(34,197,94,0.2)';
+      warning.innerHTML=`<span style="color:var(--green);font-weight:700">✅ Good Standing</span> — Your attendance meets the 75% requirement.`;
+    } else if(pct >= 60) {
+      warning.style.background='rgba(245,158,11,0.08)';warning.style.border='1px solid rgba(245,158,11,0.2)';
+      warning.innerHTML=`<span style="color:var(--orange);font-weight:700">⚠️ Warning</span> — Below 75%. You need ${Math.ceil((0.75*profile.total_classes - profile.attended))} more classes to reach the minimum.`;
+    } else {
+      warning.style.background='rgba(239,68,68,0.08)';warning.style.border='1px solid rgba(239,68,68,0.2)';
+      warning.innerHTML=`<span style="color:var(--red);font-weight:700">❌ Critical</span> — Attendance is dangerously low. Please contact your teacher immediately.`;
+    }
+
+    // Unread messages
+    if(profile.unread_messages > 0) {
+      const badge = document.getElementById('unreadCount');
+      badge.textContent = profile.unread_messages; badge.style.display='inline-block';
+    }
+  } catch(e) { console.error(e); }
+}
+
+// ─── LOAD ATTENDANCE ────────────────────────────────────────
+async function loadAttendance() {
+  try {
+    const res = await fetch('/api/student/attendance');
+    attendanceData = await res.json();
+    calendarData = attendanceData.calendar || {};
+    renderCharts();
+    renderAttendanceTable();
+  } catch(e){ console.error(e); }
+}
+
+function renderAttendanceTable() {
+  if(!attendanceData) return;
+  const tbody = document.getElementById('attendanceBody');
+  const records = attendanceData.records;
+  if(!records||!records.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted);">No records found</td></tr>';return;}
+  tbody.innerHTML = records.map((r,i)=>{
+    const d = new Date(r.date);
+    const day = d.toLocaleDateString('en-US',{weekday:'long'});
+    const dateStr = d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><strong>${dateStr}</strong></td>
+      <td style="color:var(--muted)">${day}</td>
+      <td>${r.time||'—'}</td>
+      <td>${r.subject||'General'}</td>
+      <td><span class="status-badge status-${(r.status || 'Present').toLowerCase()}">${r.status==='Present'?'✓':(r.status==='Late'?'⚠':'✗')} ${r.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── CHARTS ─────────────────────────────────────────────────
+function renderCharts() {
+  if(!attendanceData||!profile) return;
+  // Monthly bar chart
+  const monthly = attendanceData.monthly_summary;
+  const months = Object.keys(monthly).sort().slice(-6);
+  const ctx1 = document.getElementById('monthlyChart').getContext('2d');
+  if(monthlyChart) monthlyChart.destroy();
+  monthlyChart = new Chart(ctx1, {
+    type:'bar',
+    data:{
+      labels:months.map(m=>{const[y,mo]=m.split('-');return new Date(y,mo-1).toLocaleDateString('en-US',{month:'short'})}),
+      datasets:[
+        {label:'Present',data:months.map(m=>monthly[m]?.present||0),backgroundColor:'rgba(34,197,94,0.7)',borderRadius:5},
+        {label:'Absent',data:months.map(m=>monthly[m]?.absent||0),backgroundColor:'rgba(239,68,68,0.5)',borderRadius:5}
+      ]
+    },
+    options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Space Grotesk'}}}},
+      scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.04)'}},
+              y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  // Donut
+  const present = profile.attended;
+  const absent = profile.total_classes - present;
+  const ctx2 = document.getElementById('summaryDonut').getContext('2d');
+  if(summaryDonut) summaryDonut.destroy();
+  summaryDonut = new Chart(ctx2, {
+    type:'doughnut',
+    data:{labels:['Present','Absent'],datasets:[{data:[present,absent],backgroundColor:['rgba(34,197,94,0.8)','rgba(239,68,68,0.6)'],borderWidth:0}]},
+    options:{responsive:true,cutout:'68%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'Space Grotesk'}}}}}
+  });
+}
+
+// ─── CALENDAR ───────────────────────────────────────────────
+function renderCalendar() {
+  const year = calYear, month = calMonth;
+  const label = new Date(year,month,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  document.getElementById('calMonthLabel').textContent = label;
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  let html = '<div class="calendar-grid">';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>html+=`<div class="cal-header">${d}</div>`);
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day cal-empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const status = calendarData[dateStr];
+    const cls = status==='Present'?'cal-present':status==='Absent'?'cal-absent':'cal-none';
+    const isToday = dateStr===new Date().toISOString().split('T')[0];
+    const style = isToday ? 'outline:2px solid var(--accent);outline-offset:1px;' : '';
+    html+=`<div class="cal-day ${cls}" style="${style}" title="${dateStr}: ${status||'No data'}">${d}</div>`;
+  }
+  html+='</div>';
+  document.getElementById('calendarGrid').innerHTML = html;
+}
+function prevMonth(){ calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function nextMonth(){ calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+// ─── MESSAGES ───────────────────────────────────────────────
+async function loadMessages() {
+  const res = await fetch('/api/student/messages');
+  const msgs = await res.json();
+  const el = document.getElementById('messagesContainer');
+  if(!msgs.length){el.innerHTML='<div class="empty"><div class="empty-icon">📭</div><div>No messages yet</div></div>';return;}
+  el.innerHTML = msgs.map(m=>`
+    <div class="msg-card ${m.is_read?'':'unread'} ${m.type}" onclick="openMessage(${m.id},'${escapeHtml(m.subject)}','${escapeHtml(m.body)}','${m.sent_at}','${m.type}')">
+      ${!m.is_read?'<div class="msg-unread-dot"></div>':''}
+      <div class="msg-header">
+        <div class="msg-subject">${m.subject}</div>
+        <div class="msg-time">${m.sent_at}</div>
+      </div>
+      <div class="msg-preview">${m.body}</div>
+    </div>`).join('');
+  document.getElementById('unreadCount').style.display='none';
+}
+
+function openMessage(id,subject,body,time,type) {
+  document.getElementById('msgModalSubject').textContent = subject;
+  document.getElementById('msgModalMeta').textContent = `From: Admin  •  ${time}  •  ${type.charAt(0).toUpperCase()+type.slice(1)}`;
+  document.getElementById('msgModalBody').textContent = body;
+  document.getElementById('msgModal').classList.add('show');
+  fetch('/api/student/messages/'+id+'/read',{method:'POST'}).catch(()=>{});
+}
+function closeMsgModal(){ document.getElementById('msgModal').classList.remove('show'); }
+
+// ─── POLLING FOR REAL-TIME UPDATES ──────────────────────────
+function startPolling() {
+  pollInterval = setInterval(async () => {
+    try {
+      const res = await fetch('/api/student/profile');
+      if (!res.ok) return;
+      const data = await res.json();
+      const newUnread = data.unread_messages || 0;
+
+      if (newUnread > lastUnreadCount) {
+        // New message(s) arrived — check if it's an attendance notification
+        const msgRes = await fetch('/api/student/messages');
+        const msgs = await msgRes.json();
+        // Find the newest unread message
+        const newMsgs = msgs.filter(m => !m.is_read);
+        if (newMsgs.length > 0) {
+          const latest = newMsgs[0];
+          const isAttMsg = latest.subject && latest.subject.toLowerCase().includes('attendance');
+          if (isAttMsg) {
+            showAttNotification(latest);
+          } else {
+            showToast('📨 New message: ' + latest.subject, 'success');
+          }
+        }
+        // Refresh badge
+        const badge = document.getElementById('unreadCount');
+        badge.textContent = newUnread;
+        badge.style.display = 'inline-block';
+        // Reload attendance data silently in background
+        await loadAttendance();
+        // Update profile stats
+        document.getElementById('heroPct').textContent = data.percentage + '%';
+        document.getElementById('heroPct').style.color = pctColor(data.percentage);
+        document.getElementById('heroPresent').textContent = data.attended;
+        document.getElementById('heroAbsent').textContent = data.total_classes - data.attended;
+        document.getElementById('heroTotal').textContent = data.total_classes;
+      }
+      lastUnreadCount = newUnread;
+    } catch(e) { /* ignore network errors during polling */ }
+  }, 8000); // poll every 8 seconds
+}
+
+function showAttNotification(msg) {
+  const notif = document.getElementById('attNotification');
+  document.getElementById('attNotifBody').textContent = msg.body.split('\n')[2] || msg.subject;
+  document.getElementById('attNotifTime').textContent = '🕐 ' + msg.sent_at;
+  notif.classList.add('show');
+  // Auto-dismiss after 8 seconds
+  setTimeout(() => notif.classList.remove('show'), 8000);
+}
+
+function closeAttNotif() {
+  document.getElementById('attNotification').classList.remove('show');
+}
+
+// ─── HELPERS ────────────────────────────────────────────────
+function pctColor(p){ return p>=75?'var(--green)':p>=60?'var(--orange)':'var(--red)'; }
+function escapeHtml(s){ return (s||'').replace(/'/g,"&#39;").replace(/"/g,'&quot;'); }
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='success'?'✅ ':'❌ ')+msg;
+  t.className='toast '+type+' show';
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+</body>
+</html>
